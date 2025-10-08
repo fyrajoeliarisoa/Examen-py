@@ -1,0 +1,83 @@
+import os
+from bs4 import BeautifulSoup
+import requests
+
+def scrape_ibm_website():
+    """
+    Scrape le site www.ibm.com pour extraire les liens et les URL d'images,
+    puis télécharge les images trouvées.
+    """
+    print("--- Scraping de www.ibm.com ---")
+    url = "http://www.ibm.com"
+    
+    try:
+        data = requests.get(url).text
+    except requests.exceptions.RequestException as e:
+        print(f"Erreur lors du téléchargement de {url}: {e}")
+        return
+
+    soup = BeautifulSoup(data, "html5lib")
+
+    # Créer un dossier pour les images s'il n'existe pas
+    if not os.path.exists("ibm_images"):
+        os.makedirs("ibm_images")
+
+    print("\nExtraction de toutes les URL d'images (balises <img>) et téléchargement :")
+    image_count = 0
+    for img_tag in soup.find_all('img'):
+        img_url = img_tag.get('src')
+        
+        # S'assurer que l'URL de l'image est complète
+        if img_url and img_url.startswith('http'):
+            try:
+                # Télécharger le contenu de l'image
+                img_data = requests.get(img_url).content
+                
+                # Créer un nom de fichier pour l'image
+                # On utilise le nom de fichier de l'URL pour la sauvegarde
+                img_name = os.path.basename(img_url)
+                file_path = os.path.join("ibm_images", img_name)
+                
+                # Sauvegarder l'image dans le dossier
+                with open(file_path, 'wb') as f:
+                    f.write(img_data)
+                
+                print(f"Image téléchargée : {file_path}")
+                image_count += 1
+            except requests.exceptions.RequestException as e:
+                print(f"Erreur lors du téléchargement de {img_url}: {e}")
+
+    print(f"\nTotal de {image_count} images téléchargées avec succès.")
+
+# Note: La fonction scrape_html_table() n'est pas modifiée car elle ne traite pas d'images.
+def scrape_html_table():
+    """
+    Scrape une table HTML pour extraire des données sur les couleurs.
+    """
+    print("\n" + "="*50)
+    print("--- Scraping d'une table HTML de couleurs ---")
+    url = "D:/INSI/Examenpy/HTMLColorCodes.html"
+    
+    data = requests.get(url).text
+    soup = BeautifulSoup(data, "html5lib")
+    table = soup.find('table') 
+
+    if not table:
+        print("Erreur: Aucune table trouvée.")
+        return
+
+    print("\n--- Extraction des données de la table (Nom de Couleur --> Code Couleur) ---")
+    for row in table.find_all('tr'): 
+        cols = row.find_all('td') 
+        if len(cols) >= 4:
+            color_name = cols[2].getText().strip()
+            color_code = cols[3].getText().strip()
+            print(f"{color_name}--->{color_code}")
+            
+# Exécution du script
+if __name__ == "__main__":
+    scrape_ibm_website()
+    print("\n" + "="*50 + "\n")
+    scrape_html_table()
+    print("\n" + "="*50)
+    print("Fin du programme de web scraping.")
